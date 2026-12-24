@@ -869,7 +869,7 @@ function draw(){
 async function open(l){
   const a=l?l[0]:null;cle=a?a.cle:'';photos=l?l.map(p=>({image:p.image,legende:p.legende})):[];
   $('gH').textContent=a?'Modifier l\'album':'Nouvel album';
-  const sel=$('gTitre');sel.textContent='';if(a){sel.append(mk('option',{value:a.cle,textContent:a.titre}));}else{const r=await api('actu_list');const pj=null;[...((r&&r.items)||[]),...((pj&&pj.items)||[])].forEach(x=>{if(x.slug)sel.append(mk('option',{value:x.slug,textContent:x.titre}));});}sel.disabled=!!a;$('gDate').value=a&&a.date?a.date:today();$('gCat').value=a?a.categorie:'';
+  const sel=$('gTitre');sel.textContent='';if(a){sel.append(mk('option',{value:a.cle,textContent:a.titre}));}else{const r=await api('actu_list');const pj=null;[...((r&&r.items)||[]),...((pj&&pj.items)||[])].forEach(x=>{sel.append(mk('option',{value:x.slug||'',disabled:!x.slug,textContent:x.slug?x.titre:x.titre+' (à enregistrer d\'abord dans Actualités)'}));});}sel.disabled=!!a;$('gDate').value=a&&a.date?a.date:today();$('gCat').value=a?a.categorie:'';
   $('gDel').hidden=!(a&&isPres());delete $('gDel').dataset.sur;$('gDel').textContent='Supprimer l\'album';$('gErr').textContent='';draw();$('galOv').hidden=false;relock();
 }
 function lockBtns(v){busy=v;$('gSave').disabled=$('gDel').disabled=$('gFiles').disabled=v;}
