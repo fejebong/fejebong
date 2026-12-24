@@ -273,7 +273,7 @@ var u=img(a.image),url=BASE+'?slug='+encodeURIComponent(a.s),d=fd(a);
 var body=esc(a.contenu||'').split(/\n+/).filter(Boolean).map(function(p){return'<p>'+link(p)+'</p>'}).join('');
 document.getElementById('detail').innerHTML=(d?'<time>'+esc(d)+'</time>':'')+'<h2>'+esc(a.titre)+'</h2>'+(u?'<img src="'+esc(u)+'" alt="'+esc(a.titre)+'" onerror="this.remove()">':'')+'<div class="body">'+body+'</div>'+
 '<div class="sh"><span class="sh-l">Partager</span><a class="ib" href="https://wa.me/?text='+encodeURIComponent(a.titre+' '+url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>WhatsApp</a><a class="ib" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Facebook</a><button type="button" class="ib" id="cp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Copier le lien</span></button></div>'+
-'<div class="cta">'+(a.slug?'<a class="ib ol" href="galerie.html?slug='+encodeURIComponent(a.slug)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Voir la galerie</a>':'')+'<a class="ib pl" href="soutenir.html#don"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Soutenir cette action</a></div>';
+'<div class="cta">'+(a.slug?'<a class="ib ol" id="btn-gal" style="display:none" href="galerie.html?slug='+encodeURIComponent(a.slug)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Voir la galerie</a>':'')+'<a class="ib pl" href="soutenir.html#don"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Soutenir cette action</a></div>';
 var cpb=document.getElementById('cp'),cpi=cpb.innerHTML;
 function done(){cpb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Lien copié</span>';say('Lien copié');setTimeout(function(){cpb.innerHTML=cpi},2200)}
 cpb.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,function(){say(url)});else say(url)};
@@ -290,6 +290,46 @@ l.sort(function(a,b){return(b.d||0)-(a.d||0)});
 if(slug){var a=l.filter(function(x){return x.s===slug})[0];if(a){detail(a,l);return}document.getElementById('note').innerHTML='<p class="nf">Cette actualité est introuvable. Voici toutes nos actualités.</p>'}
 list.innerHTML=l.length?cards(l):'<p class="empty">Aucune actualité publiée pour le moment.</p>'}).catch(function(){list.innerHTML='<p class="empty">Les actualités sont momentanément indisponibles. Réessayez dans quelques minutes.</p>'});
 
+})();
+</script>
+<script>
+/* Bouton galerie (seulement s'il y a des photos) et défilement de "À lire aussi" */
+(function(){
+  var photos=null, pause=0;
+  var more=document.getElementById('more'); if(!more) return;
+  function galerie(){
+    var b=document.getElementById('btn-gal'); if(!b||b.dataset.vu) return;
+    b.dataset.vu=1;
+    var slug=new URL(b.href).searchParams.get('slug');
+    photos=photos||fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQF_fvn6d07XjnISJ6j-_qqCuagDHHSUV4afibtXf6iRlSCZ9qvMEW89UKO5X9WlcIL7FjWxfQX8Yzz/pub?gid=2098188186&single=true&output=csv').then(function(r){return r.text();});
+    photos.then(function(t){
+      var rows=[],row=[],v='',q=false;
+      for(var i=0;i<t.length;i++){var c=t[i];
+        if(q){if(c==='"'&&t[i+1]==='"'){v+='"';i++;}else if(c==='"')q=false;else v+=c;}
+        else if(c==='"')q=true;else if(c===','){row.push(v);v='';}
+        else if(c==='\n'){row.push(v);rows.push(row);row=[];v='';}else if(c!=='\r')v+=c;}
+      row.push(v);rows.push(row);
+      var h=rows[0].map(function(x){return x.trim().toLowerCase();}),s=h.indexOf('slug'),m=h.indexOf('image');
+      var n=rows.slice(1).filter(function(r){return (r[s]||'').trim()===slug&&(r[m]||'').trim();}).length;
+      if(!n) return;
+      var lab=b.querySelector('span')||b.lastChild;
+      lab.textContent=lab.textContent.trim()+' ('+n+')';
+      b.style.display='';
+    }).catch(function(){photos=null;});
+  }
+  new MutationObserver(galerie).observe(document.getElementById('detail'),{childList:true,subtree:true});
+  galerie();
+  var st=document.createElement('style');
+  st.textContent='#more{display:flex !important;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:14px}#more::-webkit-scrollbar{display:none}#more>*{flex:0 0 min(300px,82%);scroll-snap-align:start}';
+  document.head.appendChild(st);
+  ['pointerdown','pointermove','touchstart','touchmove','wheel','focusin'].forEach(function(e){more.addEventListener(e,function(){pause=Date.now()+5000;},{passive:true});});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(function(){
+    var c=more.firstElementChild;
+    if(!c||!more.offsetParent||Date.now()<pause) return;
+    var fin=more.scrollLeft+more.clientWidth>=more.scrollWidth-5;
+    more.scrollTo({left:fin?0:more.scrollLeft+c.offsetWidth+16,behavior:'smooth'});
+  },3000);
 })();
 </script>
 </body>
